@@ -17,7 +17,7 @@ from PIL import Image
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": "#555", "axes.labelcolor": "#222", "xtick.color": "#333", "ytick.color": "#333",
                      "figure.dpi": 100, "savefig.dpi": 300})
-C = {"NORMAL": "#6B7280", "IE": "#0072B2", "OC": "#D55E00", "UP": "#CC79A7"}
+C = {"NORMAL": "#6B7280", "IE": "#2E7D32", "OC": "#D55E00", "UP": "#CC79A7"}
 INK, MUTED = "#1f2937", "#6b7280"
 DPI = 300
 
@@ -95,7 +95,7 @@ cm2 = np.array([[1307, 0, 0, 0], [3, 2831, 0, 0], [0, 0, 2253, 3], [0, 0, 2, 139
 fig, axs = plt.subplots(1, 2, figsize=(6.5, 3.1))
 for ax, cm, t in zip(axs, [cm1, cm2], ["(a) Chronological held-out test\n(n = 979; 6-8 Oct)", "(b) Leave-one-session-out, pooled\n(n = 6,538; 8 sessions)"]):
     frac = cm / cm.sum(axis=1, keepdims=True)
-    ax.imshow(frac, cmap="Blues", vmin=0, vmax=1.15)
+    ax.imshow(frac, cmap="Greens", vmin=0, vmax=1.15)
     for i in range(4):
         for j in range(4):
             ax.text(j, i, f"{cm[i, j]:,}", ha="center", va="center", fontsize=8.5, color="white" if frac[i, j] > 0.6 else INK)
@@ -120,7 +120,7 @@ ax.annotate("operating limit\n1.5 W: 78.9%", (1.5, ys[i]), xytext=(2.4, 84), fon
 ax.set_xlabel("Overconsumption limit (W)"); ax.set_ylabel("Readings flagged as waste (%)"); ax.set_ylim(40, 95)
 ax.set_title("(a) Overconsumption limit", fontsize=8.5); ax.grid(axis="y", color="#e5e7eb", lw=0.6)
 ax = axs[1]; pres = d.presence_binary == 1
-cols = {0.5: "#9ecae1", 1.0: "#3182bd", 2.0: "#08306b"}
+cols = {0.5: "#a5d6a7", 1.0: "#43a047", 2.0: "#1b5e20"}
 for mn, col in cols.items():
     ns = [int((pres & (d.power_jump.abs() > np.maximum(m * d.prev_rolling_std_power, mn))).sum()) for m in [2, 3, 4, 5]]
     ax.plot([2, 3, 4, 5], ns, "-o", color=col, lw=1.6, ms=4.5)
@@ -168,9 +168,13 @@ for ax, k in zip(axs, ["IE", "OC"]):
     grid = np.linspace(0, max(row.power_W, 2.0) * 1.5, 300); pr = P.classifier.predict_proba(feats(grid, ctx)); pn = pr[:, list(P.classes).index("NORMAL")]
     ax.plot(grid, pn, color=C["NORMAL"], lw=1.8); ax.fill_between(grid, 0, pn, where=pn > 0.5, color=C["NORMAL"], alpha=0.15)
     ax.axhline(0.5, color="#bbb", lw=0.7, ls="--")
-    ax.axvline(row.power_W, color=C[k], lw=1.4); ax.text(row.power_W, 1.02, f"observed\n{row.power_W:.2f} W", ha="center", va="bottom", fontsize=7, color=C[k])
-    ax.axvline(c.counterfactual_power_W, color=INK, lw=1.2, ls=":"); ax.text(c.counterfactual_power_W, 0.55, f" counterfactual\n {c.counterfactual_power_W:.2f} W\n ({c.method})", fontsize=7, va="bottom", color=INK)
-    ax.set_ylim(0, 1.25); ax.set_xlabel("Power of the current reading (W), history fixed"); ax.set_ylabel("Model probability of NORMAL")
+    ax.axvline(row.power_W, color=C[k], lw=1.4); ax.text(row.power_W + 0.02 * grid.max(), 1.06, f"observed\n{row.power_W:.2f} W", ha="left", va="bottom", fontsize=7.5, color=C[k], bbox=dict(fc="white", ec="none", pad=1.5))
+    cfx = c.counterfactual_power_W; lab = f"counterfactual\n{cfx:.2f} W\n({str(c.method).replace('_', ' ')})"
+    if k == "IE":
+        ax.axvline(cfx, color=INK, lw=1.2, ls=":"); ax.text(cfx + 0.02 * grid.max(), 0.62, lab, fontsize=7.5, va="bottom", ha="left", color=INK, bbox=dict(fc="white", ec="none", pad=1.5))
+    else:
+        ax.axvline(cfx, color=INK, lw=1.2, ls=":"); ax.text(cfx - 0.02 * grid.max(), 1.06, lab, fontsize=7.5, va="bottom", ha="right", color=INK, bbox=dict(fc="white", ec="none", pad=1.5))
+    ax.set_ylim(0, 1.45); ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0]); ax.set_xlabel("Power of the current reading (W), history fixed"); ax.set_ylabel("Model probability of NORMAL")
     ax.set_title(f"({'a' if k=='IE' else 'b'}) {k} event (presence {'absent' if row.presence_binary==0 else 'present'})", fontsize=8.5, y=1.12)
 fig.tight_layout(); fig.savefig(f"{OUT}/fig6_counterfactual.png", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
 
@@ -265,7 +269,7 @@ ax.annotate(f"operating limit\n1.5 W: {ys[2]:.1f}%",(1.5,ys[2]),xytext=(2.4,84),
 ax.set_xlabel("Overconsumption limit (W)",fontsize=8); ax.set_ylabel("Readings flagged as waste (%)",fontsize=8); ax.set_ylim(40,95)
 ax.set_title("(a) Overconsumption limit",fontsize=8.5); ax.grid(axis="y",color="#e5e7eb",lw=0.6); ax.spines[["top","right"]].set_visible(False)
 ax=axs[1]
-for mn,col,ls in [(0.5,"#9ecae1","-"),(1.0,"#3182bd","-"),(2.0,"#08306b","-")]:
+for mn,col,ls in [(0.5,"#a5d6a7","-"),(1.0,"#43a047","-"),(2.0,"#1b5e20","-")]:
     ns=[int((pr&(d.power_jump.abs()>np.maximum(m*d.prev_rolling_std_power,mn))).sum()) for m in [2,3,4,5]]
     ax.plot([2,3,4,5],ns,ls,marker="o",color=col,lw=1.6,ms=4.5,label=f"minimum jump {mn} W")
 ax.plot([3],[141],"o",ms=9,mfc="none",mec=INK,mew=1.2); ax.text(3.15,165,"operating rule\n(3x, 1 W): 141",fontsize=7,color=INK)
