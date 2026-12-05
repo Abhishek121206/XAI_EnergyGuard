@@ -57,6 +57,7 @@ print("\n=== How much do labels depend on the thresholds? (rule recomputed from 
 d = f.copy()
 pres = d.presence_binary == 1
 def rule(oc, noise):
+    """Label readings with the IE / OC firmware rule for the given overconsumption limit and current noise limit."""
     ie = (d.presence_binary == 0) & (d.current_A > noise)
     oc_m = (d.power_W > oc)
     lab = pd.Series("NORMAL", index=d.index); lab[oc_m] = "OC"; lab[ie] = "IE"

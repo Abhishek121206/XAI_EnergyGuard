@@ -1,3 +1,12 @@
+"""Counterfactual power search for flagged readings.
+
+For each flagged reading the module looks for the power level at which the
+trained classifier would output NORMAL, holding presence and recent history
+fixed. Three methods are tried in order: DiCE, a model-based grid search and
+a rule fallback; the method used is recorded for every reading. These are
+model-level what-if statements, not validated physical interventions.
+"""
+
 import warnings
 
 import numpy as np
@@ -53,6 +62,7 @@ print("======================================")
 # =====================================================
 
 def to_context(features_df):
+    """Reduce a feature frame to the context columns the counterfactual search varies and holds fixed."""
 
     context = pd.DataFrame(index=features_df.index)
 
@@ -71,7 +81,6 @@ def to_context(features_df):
 
 
 def context_to_features(context):
-
     """Recompute every power-derived feature for a new power_W."""
 
     power = context["power_W"]
@@ -116,11 +125,13 @@ class NormalityModel:
     """
 
     def __init__(self, predictor):
+        """Wrap the trained classifier so DiCE can query it as a binary NORMAL / not-NORMAL model."""
 
         self.classifier = predictor.classifier
         self.normal_index = list(predictor.classes).index("NORMAL")
 
     def class_probabilities(self, context):
+        """Return the classifier's four-class probabilities for rows of context columns."""
 
         if not isinstance(context, pd.DataFrame):
             context = pd.DataFrame(context, columns=CONTEXT_COLUMNS)
@@ -130,6 +141,7 @@ class NormalityModel:
         )
 
     def predict(self, context):
+        """Binary prediction: 1 if the most likely class is NORMAL, else 0."""
 
         return (
             self.class_probabilities(context).argmax(axis=1)
@@ -137,6 +149,7 @@ class NormalityModel:
         ).astype(int)
 
     def predict_proba(self, context):
+        """Return [P(not NORMAL), P(NORMAL)] per row, as DiCE expects."""
 
         normal = self.class_probabilities(context)[
             :, self.normal_index
@@ -150,6 +163,7 @@ class NormalityModel:
 # =====================================================
 
 def power_upper_bound(context):
+    """Upper limit of the power range searched: 1.5 x the largest of current, previous-mean and baseline power (at least 2 W)."""
 
     return (
         context[["power_W", "prev_mean_power", "baseline_power"]]
@@ -160,7 +174,6 @@ def power_upper_bound(context):
 
 
 def search_counterfactual_power(model, context):
-
     """Closest power_W (to the original) the model calls NORMAL.
 
     Returns an array with NaN where no power value works.
@@ -205,6 +218,7 @@ def search_counterfactual_power(model, context):
 # =====================================================
 
 def build_dice_explainer(model, context_all, labels_all):
+    """Create a DiCE explainer for the NORMAL-vs-not-NORMAL decision of the classifier."""
 
     data = context_all.copy()
     data["is_normal"] = (labels_all == "NORMAL").astype(int)
@@ -229,6 +243,7 @@ def build_dice_explainer(model, context_all, labels_all):
 
 
 def dice_counterfactual_power(explainer, query):
+    """Ask DiCE for counterfactuals that vary only power_W; return the one closest to the original power, or NaN if none is found."""
 
     upper = float(power_upper_bound(query).iloc[0])
 
@@ -266,7 +281,6 @@ def dice_counterfactual_power(explainer, query):
 # =====================================================
 
 def rule_counterfactual_power(waste_type, context_row):
-
     """Used when neither DiCE nor the model search finds a
     power level the model calls NORMAL (e.g. the recent
     history alone keeps the reading unusual)."""
@@ -289,6 +303,7 @@ def rule_counterfactual_power(waste_type, context_row):
 # =====================================================
 
 def build_message(waste_type, original, counterfactual, method):
+    """Render a counterfactual (original -> counterfactual power) as a plain-language sentence for the given waste type and method."""
 
     change = original - counterfactual
 

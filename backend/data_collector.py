@@ -1,3 +1,10 @@
+"""MQTT subscriber that logs sensor readings to CSV and, if a trained model exists,
+writes a live prediction for each reading.
+
+Topic layout: energyguard/<circuit_id>/reading. Each message is appended to
+data/<circuit_id>.csv with a backend timestamp.
+"""
+
 import csv
 import json
 import time
@@ -58,6 +65,12 @@ live_prediction_enabled = MODEL_BUNDLE_FILE.exists()
 
 
 def predict_live(circuit_id, row):
+    """Classify one reading with the trained model and publish the result.
+
+    The prediction is written to a temporary file and renamed so the API never
+    reads a half-written file. Returns the prediction dict, or None when live
+    prediction is disabled (no model, or an earlier error disabled it).
+    """
 
     global live_prediction_enabled
 
@@ -98,6 +111,7 @@ def predict_live(circuit_id, row):
 # =====================================================
 
 def on_connect(client, userdata, flags, reason_code, properties):
+    """paho-mqtt callback: subscribe to the reading topic once the broker accepts the connection."""
 
     if reason_code == 0:
 
@@ -117,6 +131,10 @@ def on_connect(client, userdata, flags, reason_code, properties):
 # =====================================================
 
 def on_message(client, userdata, message):
+    """paho-mqtt callback: validate one reading, append it to the circuit's CSV and run live prediction.
+
+    Malformed payloads or topics are reported and skipped; they never stop the loop.
+    """
 
     try:
 
@@ -129,7 +147,6 @@ def on_message(client, userdata, message):
         print("Invalid MQTT message:", error)
 
         return
-
 
     # -------------------------------------------------
     # CIRCUIT ID FROM MQTT TOPIC
@@ -148,13 +165,11 @@ def on_message(client, userdata, message):
 
     circuit_id = topic_parts[1]
 
-
     # -------------------------------------------------
     # BACKEND TIMESTAMP
     # -------------------------------------------------
 
     timestamp = int(time.time())
-
 
     # -------------------------------------------------
     # CREATE CSV ROW
@@ -193,7 +208,6 @@ def on_message(client, userdata, message):
             data.get("status")
     }
 
-
     # -------------------------------------------------
     # CSV FILE
     # -------------------------------------------------
@@ -201,7 +215,6 @@ def on_message(client, userdata, message):
     csv_file = DATA_DIR / f"{circuit_id}.csv"
 
     file_exists = csv_file.exists()
-
 
     try:
 
@@ -222,7 +235,6 @@ def on_message(client, userdata, message):
 
             writer.writerow(row)
 
-
         print()
         print("========== MQTT DATA ==========")
         print("Topic :", message.topic)
@@ -242,7 +254,6 @@ def on_message(client, userdata, message):
 
         print("Saved :", csv_file)
         print("===============================")
-
 
     except OSError as error:
 

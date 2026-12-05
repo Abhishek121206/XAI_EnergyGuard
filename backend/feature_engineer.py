@@ -1,3 +1,9 @@
+"""Pipeline step 1: turn the raw readings (data/c1.csv) into the nine-feature table.
+
+Uses the hourly baseline stored in the trained model bundle so that features
+match those seen in training.
+"""
+
 import pandas as pd
 
 from features import build_features

@@ -1,3 +1,9 @@
+"""Inference with the trained model bundle: XGBoost class, confidence and Isolation Forest score.
+
+Predictor works on a feature frame (batch) or on single raw readings (live,
+using a short history buffer for the rolling features).
+"""
+
 import json
 import time
 from collections import deque
@@ -21,6 +27,7 @@ from ml_config import (
 # =====================================================
 
 def load_bundle(bundle_path=MODEL_BUNDLE_FILE):
+    """Load the joblib model bundle (classifier, Isolation Forest, baseline, feature list); fail with a clear message if train.py has not been run."""
 
     if not bundle_path.exists():
 
@@ -45,6 +52,7 @@ class Predictor:
     """
 
     def __init__(self, bundle_path=MODEL_BUNDLE_FILE):
+        """Load the model bundle and prepare an empty history buffer for live readings."""
 
         bundle = load_bundle(bundle_path)
 
@@ -61,6 +69,7 @@ class Predictor:
     # -------------------------------------------------
 
     def model_input(self, features_df):
+        """Select the model's feature columns as floats, with missing values set to 0."""
 
         return (
             features_df[self.features]
@@ -71,6 +80,7 @@ class Predictor:
     # -------------------------------------------------
 
     def predict_frame(self, features_df):
+        """Classify every row of a feature frame; adds waste_type, confidence, anomaly score and outlier flags."""
 
         result = features_df.copy()
 
@@ -131,6 +141,7 @@ class Predictor:
     # -------------------------------------------------
 
     def predict_raw(self, raw_df):
+        """Build features from raw readings with the stored baseline, then classify them."""
 
         return self.predict_frame(
             build_features(raw_df, self.baseline)
@@ -139,7 +150,6 @@ class Predictor:
     # -------------------------------------------------
 
     def predict_reading(self, reading):
-
         """Classify one raw reading (dict from the ESP32).
 
         Keeps a short history so rolling features match the
@@ -181,6 +191,7 @@ class Predictor:
 # =====================================================
 
 def main():
+    """Command-line entry point: classify the feature table and write the classified CSV."""
 
     print("======================================")
     print("XAI-EnergyGuard PREDICTION")

@@ -1,3 +1,11 @@
+"""Training and evaluation of the XGBoost classifier and the Isolation Forest.
+
+Splits the readings chronologically (70/15/15 with ten-row gaps), selects the
+number of trees by early stopping on the validation part, scores the test part
+once, compares with the firmware rule and a logistic-regression baseline, then
+refits on all data and saves the model bundle and metrics.json.
+"""
+
 import json
 from datetime import datetime, timezone
 
@@ -60,6 +68,7 @@ CLASS_TO_INDEX = {
 # =====================================================
 
 def new_classifier(n_estimators=600, early_stopping=True):
+    """Create the XGBoost multi-class classifier with the hand-set hyperparameters reported in the paper."""
 
     return XGBClassifier(
         objective="multi:softprob",
@@ -77,6 +86,7 @@ def new_classifier(n_estimators=600, early_stopping=True):
 
 
 def new_isolation_forest():
+    """Create the Isolation Forest (200 trees) used as a secondary outlier score."""
 
     return IsolationForest(
         n_estimators=200,
@@ -86,7 +96,6 @@ def new_isolation_forest():
 
 
 def evaluate(y_true, y_pred):
-
     """Metrics for label arrays of class names."""
 
     report = classification_report(
@@ -130,6 +139,7 @@ def evaluate(y_true, y_pred):
 
 
 def time_range(frame):
+    """Row count and first/last timestamp of a data split (for metrics.json)."""
 
     return {
         "rows": int(len(frame)),
@@ -143,6 +153,7 @@ def time_range(frame):
 
 
 def print_metrics(name, metrics):
+    """Print accuracy, macro-F1 and per-class precision, recall and F1."""
 
     print()
     print(name)
@@ -240,6 +251,7 @@ if missing_train:
 # =====================================================
 
 def xy(frame):
+    """Split a labelled frame into the model feature matrix and integer class targets."""
 
     return (
         frame[MODEL_FEATURES].astype(float),

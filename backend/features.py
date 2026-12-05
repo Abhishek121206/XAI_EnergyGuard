@@ -1,3 +1,11 @@
+"""Feature construction and labelling rules shared by training, batch and live prediction.
+
+Defines the nine model features (rolling statistics, power jump, baseline
+deviation), the session splitting that stops rolling windows crossing
+recording sessions, and the label rules: IE / OC / NORMAL from the firmware
+status rule and UP from a spike rule. Thresholds come from ml_config.py.
+"""
+
 import numpy as np
 import pandas as pd
 
@@ -47,7 +55,6 @@ FEATURE_OUTPUT_COLUMNS = [
 # =====================================================
 
 def compute_baseline(features_df):
-
     """Hourly median power of normal-use rows.
 
     Returns {"by_hour": {hour: watts}, "global": watts}.
@@ -82,6 +89,7 @@ def compute_baseline(features_df):
 
 
 def apply_baseline(features_df, baseline):
+    """Add baseline_power (hourly mean of NORMAL readings, global mean as fallback) and deviation_from_baseline to a feature frame."""
 
     df = features_df
 
@@ -104,7 +112,6 @@ def apply_baseline(features_df, baseline):
 # =====================================================
 
 def build_features(raw_df, baseline=None):
-
     """Turn raw sensor readings into model features.
 
     baseline: table from compute_baseline(). When None it is
@@ -236,7 +243,6 @@ def build_features(raw_df, baseline=None):
 # =====================================================
 
 def rule_class(features_df):
-
     """Firmware rule recomputed from the readings."""
 
     absent_with_load = (
@@ -260,6 +266,7 @@ def rule_class(features_df):
 
 
 def spike_mask(features_df):
+    """Boolean mask of occupied readings whose power jump exceeds max(multiplier x previous rolling std, minimum jump); these are labelled UP."""
 
     threshold = np.maximum(
         SPIKE_STD_MULTIPLIER
@@ -274,7 +281,6 @@ def spike_mask(features_df):
 
 
 def make_labels(features_df):
-
     """Training labels.
 
     IE / OC / NORMAL come from the firmware status logged by

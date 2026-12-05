@@ -1,3 +1,10 @@
+"""ESP32 sensing-node firmware (MicroPython).
+
+Reads the ACS712 current, HC-SR04 presence distance and DHT11 climate sensors about
+once per second, applies the idle-waste / overconsumption status rule, drives the
+LEDs and buzzer, and publishes one JSON reading per cycle to the MQTT broker.
+"""
+
 from machine import Pin, ADC
 import dht
 import time
@@ -124,6 +131,7 @@ print("MQTT topic:", MQTT_TOPIC.decode())
 # =====================================================
 
 def get_distance():
+    """Measure distance in cm with the HC-SR04 (10 us trigger pulse); return None if no echo arrives within 30 ms."""
 
     trig.value(0)
     time.sleep_us(2)
@@ -178,6 +186,7 @@ def get_distance():
 # =====================================================
 
 def get_current():
+    """Average 20 ADC samples of the ACS712, convert to amperes (through the 2:1 divider), zero values below the noise limit and return the absolute current."""
 
     total = 0
 
@@ -222,6 +231,7 @@ def get_current():
 # =====================================================
 
 def get_temperature_humidity():
+    """Read the DHT11; return (temperature in C, relative humidity in %), or (None, None) on error."""
 
     try:
 
@@ -252,7 +262,6 @@ while True:
 
     distance = get_distance()
 
-
     # -------------------------------------------------
     # PRESENCE
     # -------------------------------------------------
@@ -275,7 +284,6 @@ while True:
         green.off()
         red.on()
 
-
     # -------------------------------------------------
     # TEMPERATURE + HUMIDITY
     # -------------------------------------------------
@@ -284,13 +292,11 @@ while True:
         get_temperature_humidity()
     )
 
-
     # -------------------------------------------------
     # CURRENT
     # -------------------------------------------------
 
     current = get_current()
-
 
     # -------------------------------------------------
     # VOLTAGE
@@ -298,13 +304,11 @@ while True:
 
     voltage = LOAD_VOLTAGE
 
-
     # -------------------------------------------------
     # POWER
     # -------------------------------------------------
 
     power = voltage * current
-
 
     # -------------------------------------------------
     # STATUS
@@ -337,7 +341,6 @@ while True:
         status = "NO_LOAD"
 
         buzzer.off()
-
 
     # =================================================
     # JSON DATA
@@ -372,7 +375,6 @@ while True:
             status
     }
 
-
     # =================================================
     # MQTT PUBLISH
     # =================================================
@@ -391,7 +393,6 @@ while True:
     except Exception as e:
 
         mqtt_status = "ERROR: " + str(e)
-
 
     # =================================================
     # SERIAL OUTPUT

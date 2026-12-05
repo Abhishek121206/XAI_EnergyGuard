@@ -1,3 +1,11 @@
+"""Flask REST API of XAI-EnergyGuard.
+
+Serves the CSV/JSON outputs written by train.py and pipeline_runner.py
+(classified readings, anomalies, explanations, summary, model metrics and
+the latest live prediction) to the browser dashboard. Read-only: no
+endpoint modifies data or the model.
+"""
+
 import json
 
 import pandas as pd
@@ -37,6 +45,7 @@ DEFAULT_LIMITS = {
 # =====================================================
 
 def load_csv(file_path):
+    """Read a CSV file into a DataFrame; return None if the file is missing."""
 
     if not file_path.exists():
         return None
@@ -45,6 +54,7 @@ def load_csv(file_path):
 
 
 def load_json(file_path):
+    """Parse a JSON file; return None if the file is missing."""
 
     if not file_path.exists():
         return None
@@ -53,6 +63,7 @@ def load_json(file_path):
 
 
 def records(df):
+    """Serialise a DataFrame as a JSON array of records (NaN becomes null)."""
 
     # pandas writes NaN as null (jsonify would emit invalid NaN)
     return Response(
@@ -62,7 +73,6 @@ def records(df):
 
 
 def limit_param(name):
-
     """?limit=N (most recent N rows); ?limit=0 returns all."""
 
     limit = request.args.get(
@@ -75,11 +85,13 @@ def limit_param(name):
 
 
 def tail(df, limit):
+    """Return the last `limit` rows of `df`; limit 0 means all rows."""
 
     return df if limit == 0 else df.tail(limit)
 
 
 def not_found(what):
+    """Build a 404 JSON response telling the user which pipeline step to run."""
 
     return jsonify({
         "error": f"{what} not found. "
@@ -88,6 +100,7 @@ def not_found(what):
 
 
 def waste_events(df):
+    """Select readings whose predicted class is not NORMAL."""
 
     return df[df["waste_type"] != "NORMAL"]
 
@@ -98,6 +111,7 @@ def waste_events(df):
 
 @app.route("/")
 def home():
+    """Service banner; confirms that the backend is running."""
     return jsonify({
         "service": "XAI-EnergyGuard Backend",
         "status": "running"
@@ -110,6 +124,7 @@ def home():
 
 @app.route("/api/data", methods=["GET"])
 def get_data():
+    """GET /api/data - classified readings (optionally limited to the latest N)."""
 
     df = load_csv(CLASSIFIED_FILE)
 
@@ -125,6 +140,7 @@ def get_data():
 
 @app.route("/api/anomalies", methods=["GET"])
 def get_anomalies():
+    """GET /api/anomalies - readings classified as IE, OC or UP."""
 
     df = load_csv(CLASSIFIED_FILE)
 
@@ -138,6 +154,7 @@ def get_anomalies():
 
 @app.route("/api/anomalies/latest", methods=["GET"])
 def get_latest_anomaly():
+    """GET /api/anomalies/latest - the most recent non-NORMAL reading, or a message if none exists."""
 
     df = load_csv(CLASSIFIED_FILE)
 
@@ -163,6 +180,7 @@ def get_latest_anomaly():
 
 @app.route("/api/explanations", methods=["GET"])
 def get_explanations():
+    """GET /api/explanations - role-adaptive explanation texts for flagged readings."""
 
     df = load_csv(EXPLANATIONS_FILE)
 
@@ -178,6 +196,7 @@ def get_explanations():
 
 @app.route("/api/summary", methods=["GET"])
 def get_summary():
+    """GET /api/summary - totals and per-class counts together with the stored model metrics."""
 
     df = load_csv(CLASSIFIED_FILE)
 
@@ -208,6 +227,7 @@ def get_summary():
 
 @app.route("/api/model/metrics", methods=["GET"])
 def get_model_metrics():
+    """GET /api/model/metrics - contents of metrics.json written by train.py."""
 
     metrics = load_json(METRICS_FILE)
 
@@ -223,6 +243,7 @@ def get_model_metrics():
 
 @app.route("/api/live", methods=["GET"])
 def get_live():
+    """GET /api/live - latest prediction written by data_collector.py for the live MQTT stream."""
 
     prediction = load_json(LATEST_PREDICTION_FILE)
 
@@ -241,6 +262,7 @@ def get_live():
 
 @app.route("/api/health", methods=["GET"])
 def health():
+    """GET /api/health - liveness check; reports whether a model and pipeline output exist."""
 
     return jsonify({
         "status": "healthy",

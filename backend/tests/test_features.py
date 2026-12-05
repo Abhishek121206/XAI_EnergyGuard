@@ -1,3 +1,6 @@
+"""Tests for feature construction and labelling rules.
+"""
+
 import pandas as pd
 
 from features import (
@@ -11,6 +14,7 @@ from ml_config import MODEL_FEATURES
 
 
 def test_output_schema(raw_df):
+    """build_features returns all model feature columns."""
 
     features = build_features(raw_df)
 
@@ -21,6 +25,7 @@ def test_output_schema(raw_df):
 
 
 def test_duplicate_timestamps_get_unique_ids(raw_df):
+    """Readings sharing a timestamp receive unique ids."""
 
     duplicated = pd.concat([raw_df, raw_df.iloc[[0]]])
 
@@ -30,6 +35,7 @@ def test_duplicate_timestamps_get_unique_ids(raw_df):
 
 
 def test_rolling_windows_do_not_cross_sessions(raw_df):
+    """Rolling statistics restart after a gap between recording sessions."""
 
     features = build_features(raw_df)
 
@@ -45,6 +51,7 @@ def test_rolling_windows_do_not_cross_sessions(raw_df):
 
 
 def test_given_baseline_is_used(raw_df):
+    """A supplied baseline overrides the one computed from the data."""
 
     baseline = {"by_hour": {}, "global": 2.0}
 
@@ -58,6 +65,7 @@ def test_given_baseline_is_used(raw_df):
 
 
 def test_baseline_uses_normal_rows():
+    """The hourly baseline is computed from NORMAL readings only."""
 
     features = pd.DataFrame({
         "hour": [10, 10, 10],
@@ -71,6 +79,7 @@ def test_baseline_uses_normal_rows():
 
 
 def test_labels(raw_df):
+    """IE, OC, UP and NORMAL labels follow the documented rules."""
 
     features = build_features(raw_df)
 
@@ -87,6 +96,7 @@ def test_labels(raw_df):
 
 
 def test_missing_status_falls_back_to_rule(raw_df):
+    """If the firmware status is missing, the label is derived from the rule."""
 
     raw_df["status"] = None
 
@@ -99,6 +109,7 @@ def test_missing_status_falls_back_to_rule(raw_df):
 
 
 def test_rule_class_matches_firmware():
+    """The rule-derived class equals the firmware status for the same reading."""
 
     features = pd.DataFrame({
         "presence_binary": [0, 0, 1, 1],

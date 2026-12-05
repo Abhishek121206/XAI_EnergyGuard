@@ -1,3 +1,6 @@
+"""Tests for the Predictor (batch and live inference).
+"""
+
 import pytest
 
 from conftest import reading
@@ -11,6 +14,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(scope="module")
 def predictor():
+    """A Predictor loaded from the trained model bundle (tests are skipped if train.py has not been run)."""
 
     from predict import Predictor
 
@@ -18,6 +22,7 @@ def predictor():
 
 
 def test_predict_raw_schema(predictor, raw_df):
+    """predict_raw returns the expected output columns."""
 
     result = predictor.predict_raw(raw_df)
 
@@ -33,6 +38,7 @@ def test_predict_raw_schema(predictor, raw_df):
 
 
 def test_obvious_cases(predictor, raw_df):
+    """Clear idle, overconsumption and normal readings are classified correctly."""
 
     result = predictor.predict_raw(raw_df)
 
@@ -41,6 +47,7 @@ def test_obvious_cases(predictor, raw_df):
 
 
 def test_live_matches_batch(predictor, raw_df):
+    """Live single-reading prediction equals batch prediction for the same data."""
 
     from predict import Predictor
 
@@ -59,6 +66,7 @@ def test_live_matches_batch(predictor, raw_df):
 
 
 def test_live_reading_is_json_safe(predictor):
+    """A live prediction can be serialised to JSON."""
 
     from predict import Predictor
 

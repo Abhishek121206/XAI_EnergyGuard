@@ -1,3 +1,10 @@
+"""Single source of truth for paths, class names, model features and labelling thresholds.
+
+The thresholds (0.02 A current noise limit, 1.5 W overconsumption limit,
+spike multiplier and minimum jump) mirror the ESP32 firmware (main.py)
+and are design choices scaled to the 5 V test load, not tuned values.
+"""
+
 from pathlib import Path
 
 

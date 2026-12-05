@@ -1,3 +1,9 @@
+"""Role-adaptive natural-language explanations (pipeline step 5).
+
+Turns one model output (class, confidence, top SHAP features and counterfactual)
+into three template-based texts: facility manager, student and administrator.
+"""
+
 import pandas as pd
 
 from ml_config import (
@@ -20,7 +26,6 @@ TOP_N = 3
 # =====================================================
 
 def describe_feature(feature, value):
-
     """Turn one SHAP feature and its value into a reason."""
 
     if feature == "presence_binary":
@@ -80,7 +85,6 @@ def describe_feature(feature, value):
 
 
 def shap_reasons(row):
-
     """Reasons that pushed the model TOWARDS the predicted
     class (positive SHAP), strongest first."""
 
@@ -104,6 +108,7 @@ def shap_reasons(row):
 
 
 def join_reasons(reasons):
+    """Join SHAP reason phrases into an English list ("a, b and c")."""
 
     if not reasons:
         return "the overall pattern of recent readings"
@@ -115,6 +120,7 @@ def join_reasons(reasons):
 
 
 def counterfactual_text(row):
+    """Return the counterfactual sentence for a row, or an empty string if there is none."""
 
     message = row.get("message")
 
@@ -129,6 +135,7 @@ def counterfactual_text(row):
 # =====================================================
 
 def facility_manager_message(row):
+    """Detailed text for facility managers: class, confidence, SHAP reasons and what would make the reading normal."""
 
     label = CLASS_NAMES[row["waste_type"]].upper()
 
@@ -148,6 +155,7 @@ def facility_manager_message(row):
 
 
 def student_message(row):
+    """Short, action-oriented text for students and occupants."""
 
     power = row["power_W"]
     waste_type = row["waste_type"]
@@ -179,6 +187,7 @@ def student_message(row):
 
 
 def administrator_message(row):
+    """Impact-oriented text for administrators: avoidable load, energy per hour and a suggested policy action."""
 
     label = CLASS_NAMES[row["waste_type"]]
 

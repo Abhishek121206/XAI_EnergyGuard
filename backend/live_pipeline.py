@@ -1,3 +1,9 @@
+"""Watcher that re-runs the batch pipeline (pipeline_runner.py) whenever data/c1.csv grows.
+
+The file size is checked every 30 seconds, so the dashboard stays current while
+data_collector.py is logging.
+"""
+
 import subprocess
 import sys
 import time
@@ -49,9 +55,7 @@ while True:
 
             continue
 
-
         current_size = DATA_FILE.stat().st_size
-
 
         # -------------------------------------------------
         # NEW DATA DETECTED
@@ -73,7 +77,6 @@ while True:
                 cwd=BASE_DIR
             )
 
-
             if result.returncode == 0:
 
                 print()
@@ -87,12 +90,9 @@ while True:
                     result.returncode
                 )
 
-
             last_size = current_size
 
-
         time.sleep(CHECK_INTERVAL)
-
 
     except KeyboardInterrupt:
 
@@ -100,7 +100,6 @@ while True:
         print("Live pipeline stopped.")
 
         break
-
 
     except Exception as error:
 

@@ -1,3 +1,8 @@
+"""Runs the batch pipeline in order: feature_engineer -> predict -> xai_module -> dice_module -> nlg_module.
+
+Each stage reads the previous stage's CSV and writes its own, so any stage can be re-run alone.
+"""
+
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +35,7 @@ MODEL_BUNDLE_FILE = BASE_DIR / "models" / "model_bundle.joblib"
 # =====================================================
 
 def run_module(filename):
+    """Run one pipeline script in a subprocess and stop the pipeline if it fails."""
 
     print()
     print("=" * 50)

@@ -1,3 +1,6 @@
+"""Shared pytest setup: puts backend/ on the import path and builds synthetic raw readings.
+"""
+
 import sys
 from pathlib import Path
 
@@ -10,6 +13,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 
 def reading(timestamp, power, presence="PRESENT", status=None):
+    """Build one raw sensor reading dict for tests (5 V load, current = power / 5)."""
 
     return {
         "timestamp": timestamp,
@@ -27,7 +31,6 @@ def reading(timestamp, power, presence="PRESENT", status=None):
 
 @pytest.fixture
 def raw_df():
-
     """Two sessions: steady occupied use with one spike, then a
     gap and an empty room with load on."""
 

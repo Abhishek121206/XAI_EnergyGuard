@@ -1,3 +1,10 @@
+"""SHAP attribution (pipeline step 3).
+
+For each flagged reading computes TreeExplainer values for the predicted class
+and stores the top three features. Values describe the model, not the physical
+system.
+"""
+
 import numpy as np
 import pandas as pd
 import shap
@@ -86,7 +93,6 @@ print("Cached:", len(cached), " New:", len(to_explain))
 # =====================================================
 
 def get_class_shap_values(shap_output, class_indices):
-
     """Per-row SHAP values for each row's predicted class."""
 
     rows = np.arange(len(class_indices))

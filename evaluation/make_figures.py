@@ -22,11 +22,13 @@ INK, MUTED = "#1f2937", "#6b7280"
 DPI = 300
 
 def box(ax, x, y, w, h, text, fc="#ffffff", ec="#374151", fs=8, bold=False, lw=1.0, color=INK, ha="center"):
+    """Draw a rounded, labelled box on a diagram axis."""
     p = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.0,rounding_size=0.12", fc=fc, ec=ec, lw=lw)
     ax.add_patch(p)
     ax.text(x + (w/2 if ha == "center" else 0.12), y + h/2, text, ha=ha, va="center", fontsize=fs, color=color,
             fontweight="bold" if bold else "normal", linespacing=1.25)
 def arrow(ax, x1, y1, x2, y2, color="#374151", lw=1.2, style="-|>"):
+    """Draw an arrow between two points on a diagram axis."""
     ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style, mutation_scale=9, lw=lw, color=color, shrinkA=0, shrinkB=0))
 
 # ---------------- Fig: architecture ----------------
@@ -108,6 +110,7 @@ from features import build_features, make_labels
 raw = pd.read_csv(f"{BK}/data/c1.csv"); d = build_features(raw)
 oc_lims = [1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 5.0]; pres0 = d.presence_binary == 0
 def anom(oc, nz=0.02):
+    """Percentage of readings flagged as waste (IE or OC) for the given overconsumption limit and current noise limit."""
     ie = pres0 & (d.current_A > nz); ocm = d.power_W > oc; return float((ie | ocm).mean() * 100)
 fig, axs = plt.subplots(1, 2, figsize=(6.5, 2.9))
 ax = axs[0]; ys = [anom(o) for o in oc_lims]
@@ -153,6 +156,7 @@ fig.tight_layout(); fig.savefig(f"{OUT}/fig5_shap.png", bbox_inches="tight", pad
 # counterfactual curve (replicates dice_module context_to_features)
 from ml_config import LOAD_VOLTAGE, ROLLING_WINDOW, SPIKE_MIN_W, SPIKE_STD_MULTIPLIER, MODEL_FEATURES
 def feats(power, ctx):
+    """Build the model feature row(s) for a candidate power value given the fixed context of one reading."""
     pm = ctx["prev_mean"]; f = pd.DataFrame({"power_W": power}); f["current_A"] = power / LOAD_VOLTAGE; f["presence_binary"] = ctx["presence"]
     f["rolling_mean_power"] = pm + (power - pm) / ROLLING_WINDOW; f["rolling_std_power"] = ctx["rstd"]; f["prev_rolling_std_power"] = ctx["prstd"]
     f["power_jump"] = power - pm; f["power_jump_score"] = f["power_jump"].abs() / max(ctx["prstd"], SPIKE_MIN_W / SPIKE_STD_MULTIPLIER); f["deviation_from_baseline"] = power - ctx["base"]
@@ -196,9 +200,11 @@ import os, sys
 OUT=os.environ.get("EG_FIGS","figures"); BK=os.environ.get("EG_BACKEND","../backend"); INK="#1f2937"; MUTED="#6b7280"
 plt.rcParams.update({"font.family":"DejaVu Sans","savefig.dpi":300})
 def box(ax,x,y,w,h,t,fc="#fff",ec="#374151",fs=7,bold=False,lw=1.0):
+    """Draw a rounded, labelled box on a diagram axis."""
     ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=0,rounding_size=0.12",fc=fc,ec=ec,lw=lw))
     if t: ax.text(x+w/2,y+h/2,t,ha="center",va="center",fontsize=fs,color=INK,fontweight="bold" if bold else "normal",linespacing=1.25)
 def arrow(ax,x1,y1,x2,y2,lw=1.1):
+    """Draw an arrow between two points on a diagram axis."""
     ax.add_patch(FancyArrowPatch((x1,y1),(x2,y2),arrowstyle="-|>",mutation_scale=8,lw=lw,color="#374151",shrinkA=0,shrinkB=0))
 fig,ax=plt.subplots(figsize=(6.5,3.7)); ax.set_xlim(0,13.4); ax.set_ylim(0,7); ax.axis("off")
 for x,w,t in [(0.1,3.6,"SENSING"),(4.1,6.0,"PROCESSING AND INFERENCE"),(10.5,2.8,"PRESENTATION")]:

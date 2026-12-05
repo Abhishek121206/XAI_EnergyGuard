@@ -1,3 +1,6 @@
+"""ESP32 boot script: connects to Wi-Fi with the credentials in device_config.py before main.py runs.
+"""
+
 import network
 import time
 
